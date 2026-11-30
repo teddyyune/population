@@ -32,7 +32,7 @@
 </head>
 <body>
 
-    <header>🌍 세계 주요 분쟁 지역 백지도 퀴즈 (영역 색칠 버전)</header>
+    <header>🌍 세계 주요 분쟁 지역 백지도 퀴즈</header>
 
     <div class="main-container">
         <div id="map"></div>
@@ -43,7 +43,7 @@
                     <span id="score-text">맞은 개수: 0</span>
                 </div>
                 <div class="question-title">지도에 빨간색으로 색칠된 이 지역의 이름은 무엇까요?</div>
-                <div class="hint-text" id="hint-box">💡 힌트: 분쟁 원인 대기 중...</div>
+                <div class="hint-text" id="hint-box">💡 힌트 대기 중...</div>
                 <div class="input-group">
                     <input type="text" id="user-answer" placeholder="지역 이름을 입력하세요..." autocomplete="off">
                     <button id="submit-btn" onclick="checkAnswer()">제출</button>
@@ -61,102 +61,102 @@
     <!-- Leaflet JS -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
-        // 19개 분쟁 지역 데이터 및 대략적인 영역(Polygon 좌표 데이터) 정의
+        // 19개 분쟁 지역 데이터 및 자연스러운 다각형(Polygon) 좌표 정의
         const rawRegions = [
             { 
                 name: "쿠릴 열도", aliases: ["쿠릴열도"], zoom: 6,
                 cause: "영역, 자원", nations: "러시아(실효 지배), 일본 간 갈등",
-                geometry: { type: "Polygon", coordinates: [[[43.5, 145.5], [43.5, 147.0], [50.8, 156.5], [50.8, 155.0], [43.5, 145.5]]] }
+                geometry: { type: "Polygon", coordinates: [[[43.8, 145.5], [45.0, 147.8], [48.0, 153.0], [50.8, 156.5], [50.2, 155.0], [47.0, 150.0], [43.5, 145.8], [43.8, 145.5]]] }
             },
             { 
                 name: "센카쿠 열도", aliases: ["센카쿠", "조어대"], zoom: 8,
                 cause: "영역, 자원", nations: "일본(실효 지배), 중국, 타이완 간 갈등",
-                geometry: { type: "Polygon", coordinates: [[[25.5, 123.0], [25.5, 124.0], [26.0, 124.0], [26.0, 123.0], [25.5, 123.0]]] }
+                geometry: { type: "Polygon", coordinates: [[[25.7, 123.3], [25.9, 123.4], [25.8, 123.6], [25.6, 123.5], [25.7, 123.3]]] }
             },
             { 
                 name: "파라셀 군도", aliases: ["파라셀", "시사 군도", "시사군도"], zoom: 7,
                 cause: "영역, 자원", nations: "중국(실효 지배), 베트남, 타이완 간 갈등",
-                geometry: { type: "Polygon", coordinates: [[[15.5, 111.0], [15.5, 113.0], [17.5, 113.0], [17.5, 111.0], [15.5, 111.0]]] }
+                geometry: { type: "Polygon", coordinates: [[[15.8, 111.2], [16.8, 111.0], [17.1, 112.3], [16.2, 112.7], [15.8, 111.2]]] }
             },
             { 
                 name: "스프래틀리 군도", aliases: ["스프래틀리", "난사 군도", "난사군도"], zoom: 6,
-                cause: "영역, 자원", nations: "중국, 타이완, 베트남, 필리핀, 말레이시아, 브루나이 간 갈등",
-                geometry: { type: "Polygon", coordinates: [[[8.0, 112.0], [8.0, 116.5], [12.0, 116.5], [12.0, 112.0], [8.0, 112.0]]] }
+                cause: "영역, 자원", nations: "여러 나라가 실효 지배 중 (중국, 베트남, 필리핀 등)",
+                geometry: { type: "Polygon", coordinates: [[[8.5, 111.5], [11.2, 114.0], [10.5, 116.2], [7.8, 115.0], [8.5, 111.5]]] }
             },
             { 
                 name: "팔레스타인", aliases: ["이스라엘과 팔레스타인", "가자지구"], zoom: 8,
                 cause: "영역, 종교", nations: "이스라엘(유대교), 팔레스타인(이슬람교) 간 갈등",
-                geometry: { type: "Polygon", coordinates: [[[31.3, 34.2], [31.3, 35.6], [32.5, 35.6], [32.5, 34.2], [31.3, 34.2]]] }
+                geometry: { type: "Polygon", coordinates: [[[31.3, 34.2], [32.5, 35.0], [33.0, 35.6], [31.5, 35.5], [31.3, 34.2]]] }
             },
             { 
                 name: "쿠르드족", aliases: ["쿠르디스탄", "쿠르드"], zoom: 6,
-                cause: "영역, 자원, 민족", nations: "국가 없는 최대 민족(튀르키예, 이란, 이라크, 시리아 거주)",
-                geometry: { type: "Polygon", coordinates: [[[34.0, 38.0], [34.0, 46.0], [40.0, 46.0], [40.0, 38.0], [34.0, 38.0]]] }
+                cause: "영역, 자원, 민족", nations: "국가 없는 최대 민족 (튀르키예, 이란, 이라크, 시리아 거주)",
+                geometry: { type: "Polygon", coordinates: [[[37.0, 38.0], [38.5, 40.5], [37.2, 44.0], [34.5, 46.0], [33.5, 43.0], [36.0, 40.0], [37.0, 38.0]]] }
             },
             { 
                 name: "카스피해", aliases: ["카스피 해"], zoom: 5,
                 cause: "자원(석유, 천연가스)", nations: "러시아, 아제르바이잔, 이란, 카자흐스탄, 투르크메니스탄",
-                geometry: { type: "Polygon", coordinates: [[[37.0, 47.0], [37.0, 54.0], [47.0, 54.0], [47.0, 47.0], [37.0, 47.0]]] }
+                geometry: { type: "Polygon", coordinates: [[[46.8, 50.0], [44.0, 53.0], [40.0, 52.5], [37.2, 53.8], [38.5, 49.0], [42.0, 47.5], [46.8, 50.0]]] }
             },
             { 
                 name: "카슈미르", aliases: ["카슈미르 지역"], zoom: 7,
                 cause: "영역, 종교", nations: "인도(힌두교), 파키스탄(이슬람교) 간 갈등",
-                geometry: { type: "Polygon", coordinates: [[[32.5, 73.0], [32.5, 80.0], [36.5, 80.0], [36.5, 73.0], [32.5, 73.0]]] }
+                geometry: { type: "Polygon", coordinates: [[[33.0, 74.0], [36.0, 74.5], [36.8, 78.0], [34.2, 79.2], [32.8, 76.0], [33.0, 74.0]]] }
             },
             { 
                 name: "스리랑카", aliases: ["스리랑카 분쟁"], zoom: 7,
                 cause: "민족, 종교", nations: "싱할리즈족(불교)과 타밀족(힌두교) 간 갈등",
-                geometry: { type: "Polygon", coordinates: [[[5.8, 79.5], [5.8, 82.0], [9.9, 82.0], [9.9, 79.5], [5.8, 79.5]]] }
+                geometry: { type: "Polygon", coordinates: [[[5.9, 80.4], [7.0, 79.7], [9.8, 80.0], [9.2, 81.8], [6.8, 81.8], [5.9, 80.4]]] }
             },
             { 
                 name: "필리핀", aliases: ["민다나오", "민다나오섬"], zoom: 7,
                 cause: "민족, 종교", nations: "민다나오섬 크리스트교와 이슬람교 신자 간 갈등",
-                geometry: { type: "Polygon", coordinates: [[[5.5, 122.0], [5.5, 126.5], [10.0, 126.5], [10.0, 122.0], [5.5, 122.0]]] }
+                geometry: { type: "Polygon", coordinates: [[[5.6, 120.5], [7.2, 124.0], [9.5, 125.5], [8.0, 126.2], [6.0, 122.0], [5.6, 120.5]]] }
             },
             { 
                 name: "미얀마", aliases: ["로힝야", "로힝야족"], zoom: 6,
                 cause: "민족, 종교", nations: "로힝야족 거주 지역, 불교 다수 미얀마에서 탄압 발생",
-                geometry: { type: "Polygon", coordinates: [[[10.0, 92.0], [10.0, 101.0], [28.0, 101.0], [28.0, 92.0], [10.0, 92.0]]] }
+                geometry: { type: "Polygon", coordinates: [[[15.0, 94.2], [21.5, 92.5], [27.0, 97.0], [22.0, 99.0], [16.5, 96.5], [15.0, 94.2]]] }
             },
             { 
                 name: "북아일랜드", aliases: ["영국 북아일랜드"], zoom: 8,
                 cause: "민족, 종교", nations: "아일랜드계(가톨릭교)와 영국계(개신교) 간 갈등",
-                geometry: { type: "Polygon", coordinates: [[[54.0, -8.2], [54.0, -5.4], [55.3, -5.4], [55.3, -8.2], [54.0, -8.2]]] }
+                geometry: { type: "Polygon", coordinates: [[[54.0, -8.1], [55.2, -7.5], [55.0, -5.5], [54.2, -5.8], [54.0, -8.1]]] }
             },
             { 
                 name: "스코틀랜드", aliases: ["영국 스코틀랜드"], zoom: 7,
                 cause: "민족, 역사", nations: "켈트족, 영어/게일어 사용, 분리 독립 투표 이력",
-                geometry: { type: "Polygon", coordinates: [[[54.6, -7.5], [54.6, -1.5], [58.7, -1.5], [58.7, -7.5], [54.6, -7.5]]] }
+                geometry: { type: "Polygon", coordinates: [[[55.0, -6.0], [55.8, -4.8], [58.6, -3.0], [58.4, -5.0], [56.5, -6.2], [55.0, -6.0]]] }
             },
             { 
                 name: "카탈루냐", aliases: ["에스파냐 카탈루냐", "스페인 카탈루냐", "바르셀로나"], zoom: 8,
                 cause: "민족, 경제", nations: "카탈루냐인, 카탈루냐어 사용, 높은 소득 수준",
-                geometry: { type: "Polygon", coordinates: [[[40.5, 0.1], [40.5, 3.3], [42.9, 3.3], [42.9, 0.1], [40.5, 0.1]]] }
+                geometry: { type: "Polygon", coordinates: [[[40.5, 0.5], [42.8, 0.8], [42.4, 3.2], [40.7, 3.0], [40.5, 0.5]]] }
             },
             { 
                 name: "바스크", aliases: ["에스파냐 바스크", "스페인 바스크"], zoom: 8,
                 cause: "민족, 경제", nations: "바스크인, 바스크어 사용, 경제적 우월 지역",
-                geometry: { type: "Polygon", coordinates: [[[42.4, -3.5], [42.4, -1.7], [43.5, -1.7], [43.5, -3.5], [42.4, -3.5]]] }
+                geometry: { type: "Polygon", coordinates: [[[42.6, -3.2], [43.4, -3.0], [43.2, -1.8], [42.5, -2.5], [42.6, -3.2]]] }
             },
             { 
                 name: "벨기에", aliases: ["플랑드르", "왈로니아"], zoom: 8,
                 cause: "언어, 경제", nations: "북부 플랑드르(네덜란드어)와 남부 왈로니아(프랑스어) 간 갈등",
-                geometry: { type: "Polygon", coordinates: [[[49.5, 2.5], [49.5, 6.4], [51.5, 6.4], [51.5, 2.5], [49.5, 2.5]]] }
+                geometry: { type: "Polygon", coordinates: [[[49.5, 5.0], [50.5, 6.2], [51.4, 4.5], [50.7, 2.6], [49.8, 4.2], [49.5, 5.0]]] }
             },
             { 
                 name: "퀘벡주", aliases: ["캐나다 퀘벡", "퀘벡"], zoom: 5,
                 cause: "민족, 언어", nations: "프랑스계 민족 및 프랑스어 사용, 분리 독립 투표 실시",
-                geometry: { type: "Polygon", coordinates: [[[45.0, -80.0], [45.0, -57.0], [62.5, -57.0], [62.5, -80.0], [45.0, -80.0]]] }
+                geometry: { type: "Polygon", coordinates: [[[45.0, -79.0], [48.5, -79.5], [55.0, -78.0], [62.0, -75.0], [60.5, -58.0], [50.0, -60.0], [45.0, -74.0], [45.0, -79.0]]] }
             },
             { 
                 name: "수단과 남수단", aliases: ["수단", "남수단"], zoom: 5,
                 cause: "민족, 종교, 자원", nations: "수단(아랍인, 이슬람교)과 남수단(아프리카계, 크리스트교)",
-                geometry: { type: "Polygon", coordinates: [[[3.5, 21.8], [3.5, 38.5], [22.0, 38.5], [22.0, 21.8], [3.5, 21.8]]] }
+                geometry: { type: "Polygon", coordinates: [[[3.5, 24.0], [9.5, 22.0], [15.0, 22.5], [22.0, 25.0], [22.0, 36.5], [10.0, 36.0], [4.5, 34.0], [3.5, 24.0]]] }
             },
             { 
                 name: "나이지리아", aliases: ["나이지리아 분쟁"], zoom: 6,
                 cause: "민족, 종교", nations: "북부(이슬람교)와 남부(크리스트교) 지역 간 갈등",
-                geometry: { type: "Polygon", coordinates: [[[4.2, 2.6], [4.2, 14.7], [13.9, 14.7], [13.9, 2.6], [4.2, 2.6]]] }
+                geometry: { type: "Polygon", coordinates: [[[4.3, 3.0], [6.5, 2.7], [13.5, 4.2], [13.8, 14.0], [9.5, 14.6], [4.4, 8.5], [4.3, 3.0]]] }
             }
         ];
 
@@ -165,7 +165,6 @@
         let score = 0;
         let map, currentPolygon;
 
-        // 배열 랜덤 섞기 함수 (Fisher-Yates Shuffle)
         function shuffleArray(array) {
             let arr = [...array];
             for (let i = arr.length - 1; i > 0; i--) {
@@ -176,7 +175,6 @@
         }
 
         function initMap() {
-            // 게임 시작 시 19개 지역 순서를 랜덤으로 섞음
             regions = shuffleArray(rawRegions);
 
             map = L.map('map', {
@@ -200,7 +198,6 @@
                 return;
             }
 
-            // 상단 진행도 및 점수판 갱신
             document.getElementById('progress-text').innerText = `진행도: ${currentIndex + 1} / ${regions.length}`;
             document.getElementById('score-text').innerText = `맞은 개수: ${score}`;
             document.getElementById('user-answer').value = '';
@@ -210,25 +207,23 @@
 
             const q = regions[currentIndex];
 
-            // 힌트 내용 업데이트
+            // 힌트에 정답 이름이 절대 들어가지 않도록 분쟁 원인과 국가만 제공
             document.getElementById('hint-box').innerHTML = `💡 힌트: [분쟁 원인] ${q.cause} | [관련 국가/민족] ${q.nations}`;
 
-            // 기존 지도에 그려진 색칠 영역 삭제
             if (currentPolygon) {
                 map.removeLayer(currentPolygon);
             }
 
-            // 해당 지역 영역 면적 전체를 빨간색(#e53e3e)으로 색칠하여 표시
+            // 빨간색(#e53e3e)으로 영역 채우기
             currentPolygon = L.geoJSON(q.geometry, {
                 style: {
-                    color: '#9b1c1c',       // 테두리 색상 (진한 빨강)
+                    color: '#9b1c1c',       // 테두리 색상
                     weight: 2,
-                    fillColor: '#e53e3e',   // 내부 색상 (빨간색 채우기)
-                    fillOpacity: 0.75       // 투명도
+                    fillColor: '#e53e3e',   // 빨간색 채우기
+                    fillOpacity: 0.8        // 투명도
                 }
             }).addTo(map);
 
-            // 해당 지역 경계에 맞게 지도 시야 이동
             map.fitBounds(currentPolygon.getBounds(), { padding: [50, 50], maxZoom: q.zoom });
         }
 
@@ -285,7 +280,6 @@
             if (currentPolygon) map.removeLayer(currentPolygon);
         }
 
-        // 엔터키 입력 지원
         document.getElementById('user-answer').addEventListener('keypress', function (e) {
             if (e.key === 'Enter' && document.getElementById('submit-btn').style.display !== 'none') {
                 checkAnswer();
