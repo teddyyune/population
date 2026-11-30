@@ -3,33 +3,33 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>세계 분쟁 지역 백지도 퀴즈</title>
+    <title>세계 분쟁 지역 백지도 영역 퀴즈</title>
     <!-- Leaflet CSS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Malgun Gothic', sans-serif; }
         body { background-color: #f4f4f9; color: #333; display: flex; flex-direction: column; height: 100vh; }
-        header { background: #6b46c1; color: white; padding: 15px 20px; text-align: center; font-size: 1.2rem; font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        header { background: #4a5568; color: white; padding: 15px 20px; text-align: center; font-size: 1.2rem; font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
         .main-container { display: flex; flex: 1; overflow: hidden; }
-        #map { flex: 2; height: 100%; background: #e2e8f0; }
+        #map { flex: 2; height: 100%; background: #edf2f7; }
         .sidebar { flex: 1; background: white; padding: 25px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: -2px 0 5px rgba(0,0,0,0.05); overflow-y: auto; }
         .quiz-box { display: flex; flex-direction: column; gap: 15px; }
         .score-board { font-size: 0.95rem; color: #666; display: flex; justify-content: space-between; background: #edf2f7; padding: 10px 15px; border-radius: 8px; }
         .question-title { font-size: 1.3rem; font-weight: bold; color: #2d3748; }
         .input-group { display: flex; gap: 10px; }
         input[type="text"] { flex: 1; padding: 12px; font-size: 1rem; border: 2px solid #cbd5e0; border-radius: 8px; outline: none; transition: border-color 0.2s; }
-        input[type="text"]:focus { border-color: #6b46c1; }
-        button { padding: 12px 20px; background: #6b46c1; color: white; border: none; border-radius: 8px; font-size: 1rem; font-weight: bold; cursor: pointer; transition: background 0.2s; }
-        button:hover { background: #553c9a; }
+        input[type="text"]:focus { border-color: #4a5568; }
+        button { padding: 12px 20px; background: #4a5568; color: white; border: none; border-radius: 8px; font-size: 1rem; font-weight: bold; cursor: pointer; transition: background 0.2s; }
+        button:hover { background: #2d3748; }
         .feedback { padding: 15px; border-radius: 8px; font-size: 0.95rem; line-height: 1.5; display: none; }
         .feedback.correct { background: #def7ec; color: #03543f; border: 1px solid #bcf0da; }
         .feedback.incorrect { background: #fde8e8; color: #9b1c1c; border: 1px solid #f8b4b4; }
-        .hint-text { font-size: 0.85rem; color: #718096; line-height: 1.4; background: #f7fafc; padding: 10px; border-radius: 6px; border-left: 3px solid #6b46c1; }
+        .hint-text { font-size: 0.85rem; color: #718096; line-height: 1.4; background: #f7fafc; padding: 10px; border-radius: 6px; border-left: 3px solid #4a5568; }
     </style>
 </head>
 <body>
 
-    <header>🌍 세계 주요 분쟁 지역 백지도 퀴즈</header>
+    <header>🌍 세계 주요 분쟁 지역 백지도 영역 퀴즈 (랜덤 출제)</header>
 
     <div class="main-container">
         <div id="map"></div>
@@ -39,8 +39,8 @@
                     <span id="progress-text">진행도: 1 / 19</span>
                     <span id="score-text">맞은 개수: 0</span>
                 </div>
-                <div class="question-title">지도에 보라색으로 표시된 이 지역의 이름은 무엇까요?</div>
-                <div class="hint-text" id="hint-box">💡 힌트: 영역과 자원 / 러시아, 일본 간 갈등</div>
+                <div class="question-title">지도에 색칠된 이 지역의 이름은 무엇까요?</div>
+                <div class="hint-text" id="hint-box">💡 힌트 대기 중...</div>
                 <div class="input-group">
                     <input type="text" id="user-answer" placeholder="지역 이름을 입력하세요..." autocomplete="off">
                     <button id="submit-btn" onclick="checkAnswer()">제출</button>
@@ -54,166 +54,113 @@
     <!-- Leaflet JS -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
-        // 제공해주신 19개 분쟁 지역 데이터 기반 배열
+        // 19개 분쟁 지역 데이터 및 대략적인 영역(Polygon 좌표) 정의
         const regions = [
             { 
-                name: "쿠릴 열도", 
-                aliases: ["쿠릴열도"], 
-                coords: [45.5, 149.5], 
-                zoom: 6, 
-                cause: "영역, 자원", 
-                nations: "러시아(실효 지배), 일본 간 갈등" 
+                name: "쿠릴 열도", aliases: ["쿠릴열도"], zoom: 6,
+                shape: [[43.5, 145.5], [46.0, 150.0], [50.5, 156.0], [51.0, 157.0], [49.5, 154.0], [44.0, 146.0]],
+                cause: "영역, 자원", nations: "러시아(실효 지배), 일본 간 갈등" 
             },
             { 
-                name: "센카쿠 열도", 
-                aliases: ["센카쿠", "조어대"], 
-                coords: [25.74, 123.47], 
-                zoom: 8, 
-                cause: "영역, 자원", 
-                nations: "일본(실효 지배), 중국, 타이완 간 갈등" 
+                name: "센카쿠 열도", aliases: ["센카쿠", "조어대"], zoom: 9,
+                shape: [[25.6, 123.3], [25.9, 123.3], [25.9, 123.7], [25.6, 123.7]],
+                cause: "영역, 자원", nations: "일본(실효 지배), 중국, 타이완 간 갈등" 
             },
             { 
-                name: "파라셀 군도", 
-                aliases: ["파라셀", "시사 군도", "시사군도"], 
-                coords: [16.5, 112.0], 
-                zoom: 7, 
-                cause: "영역, 자원", 
-                nations: "중국(실효 지배), 베트남, 타이완 간 갈등" 
+                name: "파라셀 군도", aliases: ["파라셀", "시사 군도", "시사군도"], zoom: 8,
+                shape: [[15.8, 111.0], [17.2, 111.0], [17.2, 112.8], [15.8, 112.8]],
+                cause: "영역, 자원", nations: "중국(실효 지배), 베트남, 타이완 간 갈등" 
             },
             { 
-                name: "스프래틀리 군도", 
-                aliases: ["스프래틀리", "난사 군도", "난사군도"], 
-                coords: [10.0, 114.3], 
-                zoom: 6, 
-                cause: "영역, 자원", 
-                nations: "중국, 타이완, 베트남, 필리핀, 말레이시아, 브루나이 간 갈등 (여러 나라가 실효 지배 중)" 
+                name: "스프래틀리 군도", aliases: ["스프래틀리", "난사 군도", "난사군도"], zoom: 7,
+                shape: [[7.0, 112.0], [11.5, 112.0], [11.5, 116.5], [7.0, 116.5]],
+                cause: "영역, 자원", nations: "중국, 타이완, 베트남, 필리핀 등 여러 나라 실효 지배 중" 
             },
             { 
-                name: "팔레스타인", 
-                aliases: ["이스라엘과 팔레스타인", "가자지구"], 
-                coords: [31.9, 35.2], 
-                zoom: 8, 
-                cause: "영역, 종교", 
-                nations: "이스라엘(유대교), 팔레스타인(이슬람교) 간 갈등" 
+                name: "팔레스타인", aliases: ["이스라엘과 팔레스타인", "가자지구"], zoom: 9,
+                shape: [[31.2, 34.2], [32.6, 34.2], [32.6, 35.7], [31.2, 35.7]],
+                cause: "영역, 종교", nations: "이스라엘(유대교), 팔레스타인(이슬람교) 간 갈등" 
             },
             { 
-                name: "쿠르드족", 
-                aliases: ["쿠르디스탄", "쿠르드"], 
-                coords: [37.5, 42.5], 
-                zoom: 6, 
-                cause: "영역, 자원, 민족", 
-                nations: "국가 없는 최대 민족(약 3,200만 명), 독립 추진 중 (튀르키예, 이란, 이라크, 시리아 거주)" 
+                name: "쿠르드족", aliases: ["쿠르디스탄", "쿠르드"], zoom: 6,
+                shape: [[36.0, 38.0], [39.0, 38.0], [39.0, 46.0], [36.0, 46.0]],
+                cause: "영역, 자원, 민족", nations: "국가 없는 최대 민족 (튀르키예, 이란, 이라크, 시리아 거주)" 
             },
             { 
-                name: "카스피해", 
-                aliases: ["카스피 해"], 
-                coords: [42.0, 50.0], 
-                zoom: 5, 
-                cause: "자원(석유, 천연가스)", 
-                nations: "러시아, 아제르바이잔, 이란, 카자흐스탄, 투르크메니스탄 간 갈등 (호수 vs 바다 수역 갈등)" 
+                name: "카스피해", aliases: ["카스피 해"], zoom: 6,
+                shape: [[36.5, 48.0], [47.0, 48.0], [47.0, 54.0], [36.5, 54.0]],
+                cause: "자원(석유, 천연가스)", nations: "러시아, 아제르바이잔, 이란, 카자흐스탄 등 수역 갈등" 
             },
             { 
-                name: "카슈미르", 
-                aliases: ["카슈미르 지역"], 
-                coords: [34.0, 76.5], 
-                zoom: 7, 
-                cause: "영역, 종교", 
-                nations: "인도(힌두교), 파키스탄(이슬람교) 간 갈등" 
+                name: "카슈미르", aliases: ["카슈미르 지역"], zoom: 7,
+                shape: [[32.5, 73.5], [36.5, 73.5], [36.5, 80.0], [32.5, 80.0]],
+                cause: "영역, 종교", nations: "인도(힌두교), 파키스탄(이슬람교) 간 갈등" 
             },
             { 
-                name: "스리랑카", 
-                aliases: ["스리랑카 분쟁"], 
-                coords: [7.87, 80.77], 
-                zoom: 7, 
-                cause: "민족, 종교", 
-                nations: "싱할리즈족(불교)과 타밀족(힌두교) 간 갈등" 
+                name: "스리랑카", aliases: ["스리랑카 분쟁"], zoom: 8,
+                shape: [[5.9, 79.5], [9.9, 79.5], [9.9, 82.0], [5.9, 82.0]],
+                cause: "민족, 종교", nations: "싱할리즈족(불교)과 타밀족(힌두교) 간 갈등" 
             },
             { 
-                name: "필리핀", 
-                aliases: ["민다나오", "민다나오섬"], 
-                coords: [7.5, 124.5], 
-                zoom: 7, 
-                cause: "민족, 종교", 
-                nations: "민다나오섬에서 크리스트교 신자와 이슬람교 신자 간 갈등" 
+                name: "필리핀", aliases: ["민다나오", "민다나오섬"], zoom: 8,
+                shape: [[5.5, 122.0], [9.8, 122.0], [9.8, 126.5], [5.5, 126.5]],
+                cause: "민족, 종교", nations: "민다나오섬 크리스트교와 이슬람교 신자 간 갈등" 
             },
             { 
-                name: "미얀마", 
-                aliases: ["로힝야", "로힝야족"], 
-                coords: [21.0, 96.0], 
-                zoom: 6, 
-                cause: "민족, 종교", 
-                nations: "이슬람교 로힝야족 거주 지역, 불교 다수 미얀마에서 탄압 발생" 
+                name: "미얀마", aliases: ["로힝야", "로힝야족"], zoom: 7,
+                shape: [[10.0, 92.0], [28.5, 92.0], [28.5, 101.5], [10.0, 101.5]],
+                cause: "민족, 종교", nations: "이슬람교 로힝야족 거주 지역 및 탄압 발생" 
             },
             { 
-                name: "북아일랜드", 
-                aliases: ["영국 북아일랜드"], 
-                coords: [54.6, -6.6], 
-                zoom: 8, 
-                cause: "민족, 종교", 
-                nations: "아일랜드계(가톨릭교)와 영국계(개신교) 간 갈등, 분리 독립 움직임" 
+                name: "북아일랜드", aliases: ["영국 북아일랜드"], zoom: 9,
+                shape: [[54.0, -8.2], [55.3, -8.2], [55.3, -5.3], [54.0, -5.3]],
+                cause: "민족, 종교", nations: "아일랜드계(가톨릭교)와 영국계(개신교) 간 갈등" 
             },
             { 
-                name: "스코틀랜드", 
-                aliases: ["영국 스코틀랜드"], 
-                coords: [56.49, -4.2], 
-                zoom: 7, 
-                cause: "민족, 역사", 
-                nations: "켈트족, 영어/게일어 사용, 문화적 정체성 차이로 분리 독립 투표 진행 이력 있음" 
+                name: "스코틀랜드", aliases: ["영국 스코틀랜드"], zoom: 7,
+                shape: [[54.6, -7.5], [58.7, -7.5], [58.7, -1.5], [54.6, -1.5]],
+                cause: "민족, 역사", nations: "켈트족, 문화적 정체성 차이로 분리 독립 투표 이력" 
             },
             { 
-                name: "카탈루냐", 
-                aliases: ["에스파냐 카탈루냐", "스페인 카탈루냐", "바르셀로나"], 
-                coords: [41.8, 1.5], 
-                zoom: 8, 
-                cause: "민족, 경제", 
-                nations: "카탈루냐인, 카탈루냐어 사용, 높은 소득 수준 바탕으로 분리 독립 움직임" 
+                name: "카탈루냐", aliases: ["에스파냐 카탈루냐", "스페인 카탈루냐", "바르셀로나"], zoom: 8,
+                shape: [[40.5, 0.1], [42.9, 0.1], [42.9, 3.4], [40.5, 3.4]],
+                cause: "민족, 경제", nations: "카탈루냐인, 높은 소득 수준 바탕으로 분리 독립 움직임" 
             },
             { 
-                name: "바스크", aliases: ["에스파냐 바스크", "스페인 바스크"], 
-                coords: [43.0, -2.6], 
-                zoom: 8, 
-                cause: "민족, 경제", 
-                nations: "바스크인, 바스크어 사용, 1인당 GDP가 높은 경제적 우월 지역의 분리 독립 움직임" 
+                name: "바스크", aliases: ["에스파냐 바스크", "스페인 바스크"], zoom: 9,
+                shape: [[42.4, -3.5], [43.5, -3.5], [43.5, -1.7], [42.4, -1.7]],
+                cause: "민족, 경제", nations: "바스크인, 경제적 우월 지역의 분리 독립 움직임" 
             },
             { 
-                name: "벨기에", 
-                aliases: ["플랑드르", "왈로니아"], 
-                coords: [50.5, 4.4], 
-                zoom: 8, 
-                cause: "언어, 경제", 
-                nations: "북부 플랑드르(네덜란드어, 고소득)와 남부 왈로니아(프랑스어) 간 갈등" 
+                name: "벨기에", aliases: ["플랑드르", "왈로니아"], zoom: 8,
+                shape: [[49.5, 2.5], [51.5, 2.5], [51.5, 6.4], [49.5, 6.4]],
+                cause: "언어, 경제", nations: "북부 플랑드르(네덜란드어)와 남부 왈로니아(프랑스어) 간 갈등" 
             },
             { 
-                name: "퀘벡주", 
-                aliases: ["캐나다 퀘벡", "퀘벡"], 
-                coords: [52.0, -70.0], 
-                zoom: 5, 
-                cause: "민족, 언어", 
-                nations: "프랑스계 민족 및 프랑스어 사용, 과거 분리 독립 주민 투표 실시 이력" 
+                name: "퀘벡주", aliases: ["캐나다 퀘벡", "퀘벡"], zoom: 5,
+                shape: [[45.0, -80.0], [62.5, -80.0], [62.5, -57.0], [45.0, -57.0]],
+                cause: "민족, 언어", nations: "프랑스계 민족 및 프랑스어 사용, 분리 독립 주민 투표 이력" 
             },
             { 
-                name: "수단과 남수단", 
-                aliases: ["수단", "남수단"], 
-                coords: [12.8, 30.2], 
-                zoom: 5, 
-                cause: "민족, 종교, 자원", 
-                nations: "수단(아랍인, 이슬람교)과 남수단(아프리카계, 크리스트교) 간 갈등 및 석유 분쟁 (2011년 독립)" 
+                name: "수단과 남수단", aliases: ["수단", "남수단"], zoom: 5,
+                shape: [[3.5, 21.8], [22.0, 21.8], [22.0, 38.5], [3.5, 38.5]],
+                cause: "민족, 종교, 자원", nations: "수단(아랍인, 이슬람교)과 남수단(아프리카계, 크리스트교) 간 갈등" 
             },
             { 
-                name: "나이지리아", 
-                aliases: ["나이지리아 분쟁"], 
-                coords: [9.0, 8.67], 
-                zoom: 6, 
-                cause: "민족, 종교", 
-                nations: "북부(이슬람교 우세)와 남부(크리스트교 우세) 지역 간 갈등" 
+                name: "나이지리아", aliases: ["나이지리아 분쟁"], zoom: 6,
+                shape: [[4.0, 2.6], [14.0, 2.6], [14.0, 14.7], [4.0, 14.7]],
+                cause: "민족, 종교", nations: "북부(이슬람교)와 남부(크리스트교) 지역 간 갈등" 
             }
         ];
 
+        let shuffledRegions = [];
         let currentIndex = 0;
         let score = 0;
         let map, currentLayer;
 
-        // 지도 초기화 (API 키가 필요 없는 표준 흑백/회색조 스타일 타일 적용)
+        // 다양한 색상 목록
+        const colors = ['#e53e3e', '#d69e2e', '#319795', '#3182ce', '#805ad5', '#d53f8c', '#38a169', '#dd6b20'];
+
         function initMap() {
             map = L.map('map', {
                 center: [20, 0],
@@ -223,25 +170,26 @@
                 zoomControl: false
             });
 
-            // 흑백 스타일을 위해 채도가 낮은 기본 OpenStreetMap 타일 적용 및 필터 처리
-            const tileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            // 흑백 스타일의 오픈스트리트맵 타일 적용
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 attribution: '&copy; OpenStreetMap contributors'
             }).addTo(map);
 
-            // 지도를 은은한 회색 백지도 느낌으로 만들기 위한 CSS 필터 적용
             document.getElementById('map').style.filter = 'grayscale(100%) brightness(110%) contrast(90%)';
 
+            // 1) 랜덤 출제를 위해 배열 섞기
+            shuffledRegions = [...regions].sort(() => Math.random() - 0.5);
             loadQuestion();
         }
 
         function loadQuestion() {
-            if (currentIndex >= regions.length) {
+            if (currentIndex >= shuffledRegions.length) {
                 showFinalScore();
                 return;
             }
 
             // UI 갱신
-            document.getElementById('progress-text').innerText = `진행도: ${currentIndex + 1} / ${regions.length}`;
+            document.getElementById('progress-text').innerText = `진행도: ${currentIndex + 1} / ${shuffledRegions.length}`;
             document.getElementById('score-text').innerText = `맞은 개수: ${score}`;
             document.getElementById('user-answer').value = '';
             document.getElementById('user-answer').disabled = false;
@@ -249,33 +197,34 @@
             document.getElementById('next-btn').style.display = 'none';
             document.getElementById('feedback-box').style.display = 'none';
 
-            const q = regions[currentIndex];
+            const q = shuffledRegions[currentIndex];
 
-            // 힌트 내용 업데이트
+            // 힌트 업데이트
             document.getElementById('hint-box').innerHTML = `💡 힌트: [분쟁 원인] ${q.cause} | [관련 국가/민족/종교] ${q.nations}`;
 
-            // 기존에 그려진 마커/도형 삭제
+            // 기존 영역 제거
             if (currentLayer) {
                 map.removeLayer(currentLayer);
             }
 
-            // 회색 백지도 위에서 해당 지역을 보랏빛 원형 영역으로 강조
-            currentLayer = L.circleMarker(q.coords, {
-                radius: 20,
-                color: '#553c9a',
-                weight: 3,
-                fillColor: '#8b5cf6',
-                fillOpacity: 0.85
+            // 4) 매번 무작위 색상 선택
+            const randomColor = colors[Math.floor(Math.random() * colors.length)];
+
+            // 3) 원이 아니라 폴리곤(다각형 영역)으로 색칠하기
+            currentLayer = L.polygon(q.shape, {
+                color: randomColor,
+                weight: 2,
+                fillColor: randomColor,
+                fillOpacity: 0.6
             }).addTo(map);
 
-            map.setView(q.coords, q.zoom);
+            map.setView(currentLayer.getBounds().getCenter(), q.zoom);
         }
 
         function checkAnswer() {
             const userIn = document.getElementById('user-answer').value.trim().toLowerCase();
-            const q = regions[currentIndex];
+            const q = shuffledRegions[currentIndex];
             
-            // 정답 검증 (본래 이름 및 허용된 별칭 포함)
             let isCorrect = userIn === q.name.toLowerCase();
             if (!isCorrect && q.aliases) {
                 isCorrect = q.aliases.some(alias => userIn === alias.toLowerCase());
@@ -308,14 +257,13 @@
             document.querySelector('.quiz-box').innerHTML = `
                 <div class="question-title" style="text-align: center; margin-top: 50px;">퀴즈가 완료되었습니다! 🏆</div>
                 <div style="text-align: center; font-size: 1.2rem; margin: 20px 0;">
-                    총 19문제 중 <strong>${score}문제</strong>를 맞추셨습니다!
+                    총 ${shuffledRegions.length}문제 중 <strong>${score}문제</strong>를 맞추셨습니다!
                 </div>
                 <button onclick="location.reload()" style="width: 100%; margin-top: 20px;">처음부터 다시 풀기</button>
             `;
             if (currentLayer) map.removeLayer(currentLayer);
         }
 
-        // 엔터키 입력 지원
         document.getElementById('user-answer').addEventListener('keypress', function (e) {
             if (e.key === 'Enter' && document.getElementById('submit-btn').style.display !== 'none') {
                 checkAnswer();
