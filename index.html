@@ -3,290 +3,377 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>세계 분쟁 지역 백지도 퀴즈</title>
-    <!-- Leaflet CSS -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <title>2025 세계 인구 순위 퀴즈 게임</title>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Malgun Gothic', sans-serif; }
-        body { background-color: #f4f4f9; color: #333; display: flex; flex-direction: column; height: 100vh; }
-        header { background: #e53e3e; color: white; padding: 15px 20px; text-align: center; font-size: 1.2rem; font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-        .main-container { display: flex; flex: 1; overflow: hidden; }
-        #map { flex: 2; height: 100%; background: #e2e8f0; filter: grayscale(100%) brightness(110%) contrast(90%); }
-        .sidebar { flex: 1; background: white; padding: 25px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: -2px 0 5px rgba(0,0,0,0.05); overflow-y: auto; }
-        .quiz-box { display: flex; flex-direction: column; gap: 15px; }
-        .score-board { font-size: 0.95rem; color: #666; display: flex; justify-content: space-between; background: #edf2f7; padding: 10px 15px; border-radius: 8px; }
-        .question-title { font-size: 1.3rem; font-weight: bold; color: #2d3748; }
-        .input-group { display: flex; gap: 10px; }
-        input[type="text"] { flex: 1; padding: 12px; font-size: 1rem; border: 2px solid #cbd5e0; border-radius: 8px; outline: none; transition: border-color 0.2s; }
-        input[type="text"]:focus { border-color: #e53e3e; }
-        button { padding: 12px 20px; background: #e53e3e; color: white; border: none; border-radius: 8px; font-size: 1rem; font-weight: bold; cursor: pointer; transition: background 0.2s; }
-        button:hover { background: #c53030; }
-        .nav-buttons { display: flex; gap: 10px; margin-top: 10px; }
-        .nav-buttons button { flex: 1; background: #4a5568; }
-        .nav-buttons button:hover { background: #2d3748; }
-        .feedback { padding: 15px; border-radius: 8px; font-size: 0.95rem; line-height: 1.5; display: none; }
-        .feedback.correct { background: #def7ec; color: #03543f; border: 1px solid #bcf0da; }
-        .feedback.incorrect { background: #fde8e8; color: #9b1c1c; border: 1px solid #f8b4b4; }
-        .hint-text { font-size: 0.85rem; color: #718096; line-height: 1.4; background: #fff5f5; padding: 10px; border-radius: 6px; border-left: 3px solid #e53e3e; }
+        body { background-color: #f0f4f8; color: #1e293b; display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding: 20px; }
+        h1 { margin-bottom: 20px; color: #0f172a; font-size: 1.6rem; text-align: center; }
+        
+        /* 모드 선택 탭 */
+        .tabs { display: flex; gap: 10px; margin-bottom: 25px; flex-wrap: wrap; justify-content: center; }
+        .tab-btn { padding: 12px 20px; border: none; border-radius: 10px; background: #cbd5e1; color: #334155; font-size: 1rem; font-weight: bold; cursor: pointer; transition: all 0.2s; }
+        .tab-btn.active { background: #3b82f6; color: white; box-shadow: 0 4px 6px rgba(59, 130, 246, 0.3); }
+        .tab-btn:hover:not(.active) { background: #94a3b8; color: white; }
+
+        /* 게임 컨테이너 */
+        .game-section { display: none; width: 100%; max-width: 900px; background: white; padding: 25px; border-radius: 16px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); }
+        .game-section.active { display: block; }
+        .desc { margin-bottom: 20px; color: #475569; font-size: 1rem; text-align: center; background: #f8fafc; padding: 12px; border-radius: 8px; border: 1px solid #e2e8f0; }
+
+        /* 1. 순서대로 클릭 모드 */
+        .target-banner { text-align: center; font-size: 1.3rem; font-weight: bold; margin-bottom: 20px; color: #2563eb; }
+        .grid-20 { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+        .country-box { padding: 16px 10px; background: #eff6ff; border: 2px solid #bfdbfe; border-radius: 10px; text-align: center; font-weight: bold; font-size: 1.05rem; cursor: pointer; transition: all 0.15s; user-select: none; }
+        .country-box:hover { background: #dbeafe; transform: translateY(-2px); }
+        .country-box.solved { background: #dcfce7; border-color: #86efac; color: #166534; cursor: default; transform: none; }
+        .country-box.wrong { background: #fee2e2; border-color: #fca5a5; animation: shake 0.3s; }
+
+        /* 2. 드래그 앤 드롭 모드 */
+        .dnd-container { display: flex; gap: 20px; flex-wrap: wrap; }
+        .dnd-pool { flex: 1; min-width: 280px; background: #f8fafc; padding: 15px; border-radius: 12px; border: 2px dashed #cbd5e1; display: flex; flex-wrap: wrap; gap: 8px; align-content: flex-start; min-height: 400px; }
+        .dnd-slots { flex: 1.5; min-width: 300px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+        .slot { display: flex; align-items: center; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px 10px; min-height: 44px; }
+        .slot-num { font-weight: bold; width: 42px; color: #475569; font-size: 0.95rem; }
+        .slot-dropzone { flex: 1; height: 100%; display: flex; align-items: center; justify-content: center; border-radius: 6px; }
+        .drag-item { padding: 8px 14px; background: #3b82f6; color: white; border-radius: 6px; font-weight: bold; font-size: 0.95rem; cursor: grab; user-select: none; width: 100%; text-align: center; }
+        .drag-item:active { cursor: grabbing; }
+        .slot.correct { background: #dcfce7; border-color: #22c55e; }
+        .slot.correct .drag-item { background: #16a34a; }
+        .slot.incorrect { background: #fee2e2; border-color: #ef4444; }
+        .slot.incorrect .drag-item { background: #dc2626; }
+
+        /* 3. 두 개씩 비교 모드 */
+        .compare-board { display: flex; justify-content: center; align-items: center; gap: 20px; margin: 30px 0; flex-wrap: wrap; }
+        .compare-card { flex: 1; min-width: 220px; max-width: 320px; height: 180px; background: #f8fafc; border: 3px solid #cbd5e1; border-radius: 16px; display: flex; flex-direction: column; justify-content: center; align-items: center; cursor: pointer; transition: all 0.2s; padding: 20px; text-align: center; }
+        .compare-card:hover { border-color: #3b82f6; background: #eff6ff; transform: scale(1.03); }
+        .compare-card h2 { font-size: 1.6rem; color: #0f172a; margin-bottom: 10px; }
+        .compare-card .rank-reveal { font-size: 1.2rem; font-weight: bold; color: #2563eb; display: none; }
+        .vs-badge { font-size: 1.5rem; font-weight: 900; color: #94a3b8; }
+        .streak-info { text-align: center; font-size: 1.2rem; font-weight: bold; color: #0f172a; }
+
+        /* 공통 버튼 */
+        .action-bar { margin-top: 20px; display: flex; justify-content: center; gap: 15px; }
+        .btn { padding: 12px 24px; border: none; border-radius: 8px; font-size: 1rem; font-weight: bold; cursor: pointer; color: white; background: #0f172a; transition: background 0.2s; }
+        .btn:hover { background: #334155; }
+        .btn-green { background: #16a34a; }
+        .btn-green:hover { background: #15803d; }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            75% { transform: translateX(6px); }
+        }
     </style>
 </head>
 <body>
 
-    <header>🌍 세계 주요 분쟁 지역 백지도 퀴즈</header>
+    <h1>🌍 2025 세계 국가 인구 순위 (TOP 20) 게임</h1>
 
-    <div class="main-container">
-        <div id="map"></div>
-        <div class="sidebar">
-            <div class="quiz-box">
-                <div class="score-board">
-                    <span id="progress-text">진행도: 1 / 19</span>
-                    <span id="score-text">맞은 개수: 0</span>
-                </div>
-                <div class="question-title">지도에 빨간색으로 색칠된 이 지역의 이름은 무엇까요?</div>
-                <div class="hint-text" id="hint-box">💡 힌트 대기 중...</div>
-                <div class="input-group">
-                    <input type="text" id="user-answer" placeholder="지역 이름을 입력하세요..." autocomplete="off">
-                    <button id="submit-btn" onclick="checkAnswer()">제출</button>
-                </div>
-                <div id="feedback-box" class="feedback"></div>
-            </div>
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchMode(1)">1. 1~20위 순서대로 고르기</button>
+        <button class="tab-btn" onclick="switchMode(2)">2. 드래그 앤 드롭 순위 맞추기</button>
+        <button class="tab-btn" onclick="switchMode(3)">3. 둘 중 인구가 더 많은 나라는?</button>
+    </div>
 
-            <div class="nav-buttons">
-                <button onclick="prevQuestion()">⬅️ 이전</button>
-                <button onclick="nextQuestion()">다음 ➡️</button>
-            </div>
+    <!-- 모드 1: 순서대로 고르기 -->
+    <div id="mode-1" class="game-section active">
+        <div class="desc">무작위로 섞인 20개 국가 박스를 <strong>인구 1위부터 20위까지</strong> 차례대로 클릭하세요!</div>
+        <div class="target-banner" id="m1-status">현재 찾을 순위: 1위 (실수: 0회)</div>
+        <div class="grid-20" id="m1-grid"></div>
+        <div class="action-bar">
+            <button class="btn" onclick="initMode1()">다시 섞기</button>
         </div>
     </div>
 
-    <!-- Leaflet JS -->
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- 모드 2: 드래그 앤 드롭 -->
+    <div id="mode-2" class="game-section">
+        <div class="desc">왼쪽의 국가 카드를 드래그하여 오른쪽 <strong>1위~20위 상자</strong>에 넣고 채점하기를 누르세요. (상자에서 다시 뺄 수도 있습니다)</div>
+        <div class="dnd-container">
+            <div class="dnd-pool" id="m2-pool" ondragover="allowDrop(event)" ondrop="dropToPool(event)"></div>
+            <div class="dnd-slots" id="m2-slots"></div>
+        </div>
+        <div class="action-bar">
+            <button class="btn btn-green" onclick="gradeMode2()">채점하기</button>
+            <button class="btn" onclick="initMode2()">초기화</button>
+        </div>
+        <div id="m2-result" style="text-align:center; font-size:1.2rem; font-weight:bold; margin-top:15px;"></div>
+    </div>
+
+    <!-- 모드 3: 두 개씩 비교 -->
+    <div id="mode-3" class="game-section">
+        <div class="desc">제시된 두 나라 중 <strong>인구 순위가 더 높은(인구가 더 많은) 나라</strong>를 클릭하세요!</div>
+        <div class="streak-info" id="m3-streak">연속 정답: 0개 | 최고 기록: 0개</div>
+        <div class="compare-board">
+            <div class="compare-card" id="m3-card-left" onclick="selectCompare(0)">
+                <h2 id="m3-name-left">국가 A</h2>
+                <div class="rank-reveal" id="m3-rank-left">1위</div>
+            </div>
+            <div class="vs-badge">VS</div>
+            <div class="compare-card" id="m3-card-right" onclick="selectCompare(1)">
+                <h2 id="m3-name-right">국가 B</h2>
+                <div class="rank-reveal" id="m3-rank-right">2위</div>
+            </div>
+        </div>
+        <div id="m3-feedback" style="text-align:center; font-size:1.2rem; font-weight:bold; height: 30px;"></div>
+    </div>
+
     <script>
-        // 19개 분쟁 지역 데이터 및 자연스러운 다각형(Polygon) 좌표 정의
-        const rawRegions = [
-            { 
-                name: "쿠릴 열도", aliases: ["쿠릴열도"], zoom: 6,
-                cause: "영역, 자원", nations: "러시아(실효 지배), 일본 간 갈등",
-                geometry: { type: "Polygon", coordinates: [[[43.8, 145.5], [45.0, 147.8], [48.0, 153.0], [50.8, 156.5], [50.2, 155.0], [47.0, 150.0], [43.5, 145.8], [43.8, 145.5]]] }
-            },
-            { 
-                name: "센카쿠 열도", aliases: ["센카쿠", "조어대"], zoom: 8,
-                cause: "영역, 자원", nations: "일본(실효 지배), 중국, 타이완 간 갈등",
-                geometry: { type: "Polygon", coordinates: [[[25.7, 123.3], [25.9, 123.4], [25.8, 123.6], [25.6, 123.5], [25.7, 123.3]]] }
-            },
-            { 
-                name: "파라셀 군도", aliases: ["파라셀", "시사 군도", "시사군도"], zoom: 7,
-                cause: "영역, 자원", nations: "중국(실효 지배), 베트남, 타이완 간 갈등",
-                geometry: { type: "Polygon", coordinates: [[[15.8, 111.2], [16.8, 111.0], [17.1, 112.3], [16.2, 112.7], [15.8, 111.2]]] }
-            },
-            { 
-                name: "스프래틀리 군도", aliases: ["스프래틀리", "난사 군도", "난사군도"], zoom: 6,
-                cause: "영역, 자원", nations: "여러 나라가 실효 지배 중 (중국, 베트남, 필리핀 등)",
-                geometry: { type: "Polygon", coordinates: [[[8.5, 111.5], [11.2, 114.0], [10.5, 116.2], [7.8, 115.0], [8.5, 111.5]]] }
-            },
-            { 
-                name: "팔레스타인", aliases: ["이스라엘과 팔레스타인", "가자지구"], zoom: 8,
-                cause: "영역, 종교", nations: "이스라엘(유대교), 팔레스타인(이슬람교) 간 갈등",
-                geometry: { type: "Polygon", coordinates: [[[31.3, 34.2], [32.5, 35.0], [33.0, 35.6], [31.5, 35.5], [31.3, 34.2]]] }
-            },
-            { 
-                name: "쿠르드족", aliases: ["쿠르디스탄", "쿠르드"], zoom: 6,
-                cause: "영역, 자원, 민족", nations: "국가 없는 최대 민족 (튀르키예, 이란, 이라크, 시리아 거주)",
-                geometry: { type: "Polygon", coordinates: [[[37.0, 38.0], [38.5, 40.5], [37.2, 44.0], [34.5, 46.0], [33.5, 43.0], [36.0, 40.0], [37.0, 38.0]]] }
-            },
-            { 
-                name: "카스피해", aliases: ["카스피 해"], zoom: 5,
-                cause: "자원(석유, 천연가스)", nations: "러시아, 아제르바이잔, 이란, 카자흐스탄, 투르크메니스탄",
-                geometry: { type: "Polygon", coordinates: [[[46.8, 50.0], [44.0, 53.0], [40.0, 52.5], [37.2, 53.8], [38.5, 49.0], [42.0, 47.5], [46.8, 50.0]]] }
-            },
-            { 
-                name: "카슈미르", aliases: ["카슈미르 지역"], zoom: 7,
-                cause: "영역, 종교", nations: "인도(힌두교), 파키스탄(이슬람교) 간 갈등",
-                geometry: { type: "Polygon", coordinates: [[[33.0, 74.0], [36.0, 74.5], [36.8, 78.0], [34.2, 79.2], [32.8, 76.0], [33.0, 74.0]]] }
-            },
-            { 
-                name: "스리랑카", aliases: ["스리랑카 분쟁"], zoom: 7,
-                cause: "민족, 종교", nations: "싱할리즈족(불교)과 타밀족(힌두교) 간 갈등",
-                geometry: { type: "Polygon", coordinates: [[[5.9, 80.4], [7.0, 79.7], [9.8, 80.0], [9.2, 81.8], [6.8, 81.8], [5.9, 80.4]]] }
-            },
-            { 
-                name: "필리핀", aliases: ["민다나오", "민다나오섬"], zoom: 7,
-                cause: "민족, 종교", nations: "민다나오섬 크리스트교와 이슬람교 신자 간 갈등",
-                geometry: { type: "Polygon", coordinates: [[[5.6, 120.5], [7.2, 124.0], [9.5, 125.5], [8.0, 126.2], [6.0, 122.0], [5.6, 120.5]]] }
-            },
-            { 
-                name: "미얀마", aliases: ["로힝야", "로힝야족"], zoom: 6,
-                cause: "민족, 종교", nations: "로힝야족 거주 지역, 불교 다수 미얀마에서 탄압 발생",
-                geometry: { type: "Polygon", coordinates: [[[15.0, 94.2], [21.5, 92.5], [27.0, 97.0], [22.0, 99.0], [16.5, 96.5], [15.0, 94.2]]] }
-            },
-            { 
-                name: "북아일랜드", aliases: ["영국 북아일랜드"], zoom: 8,
-                cause: "민족, 종교", nations: "아일랜드계(가톨릭교)와 영국계(개신교) 간 갈등",
-                geometry: { type: "Polygon", coordinates: [[[54.0, -8.1], [55.2, -7.5], [55.0, -5.5], [54.2, -5.8], [54.0, -8.1]]] }
-            },
-            { 
-                name: "스코틀랜드", aliases: ["영국 스코틀랜드"], zoom: 7,
-                cause: "민족, 역사", nations: "켈트족, 영어/게일어 사용, 분리 독립 투표 이력",
-                geometry: { type: "Polygon", coordinates: [[[55.0, -6.0], [55.8, -4.8], [58.6, -3.0], [58.4, -5.0], [56.5, -6.2], [55.0, -6.0]]] }
-            },
-            { 
-                name: "카탈루냐", aliases: ["에스파냐 카탈루냐", "스페인 카탈루냐", "바르셀로나"], zoom: 8,
-                cause: "민족, 경제", nations: "카탈루냐인, 카탈루냐어 사용, 높은 소득 수준",
-                geometry: { type: "Polygon", coordinates: [[[40.5, 0.5], [42.8, 0.8], [42.4, 3.2], [40.7, 3.0], [40.5, 0.5]]] }
-            },
-            { 
-                name: "바스크", aliases: ["에스파냐 바스크", "스페인 바스크"], zoom: 8,
-                cause: "민족, 경제", nations: "바스크인, 바스크어 사용, 경제적 우월 지역",
-                geometry: { type: "Polygon", coordinates: [[[42.6, -3.2], [43.4, -3.0], [43.2, -1.8], [42.5, -2.5], [42.6, -3.2]]] }
-            },
-            { 
-                name: "벨기에", aliases: ["플랑드르", "왈로니아"], zoom: 8,
-                cause: "언어, 경제", nations: "북부 플랑드르(네덜란드어)와 남부 왈로니아(프랑스어) 간 갈등",
-                geometry: { type: "Polygon", coordinates: [[[49.5, 5.0], [50.5, 6.2], [51.4, 4.5], [50.7, 2.6], [49.8, 4.2], [49.5, 5.0]]] }
-            },
-            { 
-                name: "퀘벡주", aliases: ["캐나다 퀘벡", "퀘벡"], zoom: 5,
-                cause: "민족, 언어", nations: "프랑스계 민족 및 프랑스어 사용, 분리 독립 투표 실시",
-                geometry: { type: "Polygon", coordinates: [[[45.0, -79.0], [48.5, -79.5], [55.0, -78.0], [62.0, -75.0], [60.5, -58.0], [50.0, -60.0], [45.0, -74.0], [45.0, -79.0]]] }
-            },
-            { 
-                name: "수단과 남수단", aliases: ["수단", "남수단"], zoom: 5,
-                cause: "민족, 종교, 자원", nations: "수단(아랍인, 이슬람교)과 남수단(아프리카계, 크리스트교)",
-                geometry: { type: "Polygon", coordinates: [[[3.5, 24.0], [9.5, 22.0], [15.0, 22.5], [22.0, 25.0], [22.0, 36.5], [10.0, 36.0], [4.5, 34.0], [3.5, 24.0]]] }
-            },
-            { 
-                name: "나이지리아", aliases: ["나이지리아 분쟁"], zoom: 6,
-                cause: "민족, 종교", nations: "북부(이슬람교)와 남부(크리스트교) 지역 간 갈등",
-                geometry: { type: "Polygon", coordinates: [[[4.3, 3.0], [6.5, 2.7], [13.5, 4.2], [13.8, 14.0], [9.5, 14.6], [4.4, 8.5], [4.3, 3.0]]] }
-            }
+        // 2025년 세계 인구 순위 데이터 (1위 ~ 20위)
+        const countries = [
+            { rank: 1, name: "인도" },
+            { rank: 2, name: "중국" },
+            { rank: 3, name: "미국" },
+            { rank: 4, name: "인도네시아" },
+            { rank: 5, name: "파키스탄" },
+            { rank: 6, name: "나이지리아" },
+            { rank: 7, name: "브라질" },
+            { rank: 8, name: "방글라데시" },
+            { rank: 9, name: "러시아" },
+            { rank: 10, name: "에티오피아" },
+            { rank: 11, name: "멕시코" },
+            { rank: 12, name: "일본" },
+            { rank: 13, name: "이집트" },
+            { rank: 14, name: "필리핀" },
+            { rank: 15, name: "콩고민주공화국" },
+            { rank: 16, name: "베트남" },
+            { rank: 17, name: "이란" },
+            { rank: 18, name: "튀르키예" },
+            { rank: 19, name: "독일" },
+            { rank: 20, name: "태국" }
         ];
 
-        let regions = [];
-        let currentIndex = 0;
-        let score = 0;
-        let map, currentPolygon;
-
-        function shuffleArray(array) {
-            let arr = [...array];
+        // 배열 무작위 섞기 함수
+        function shuffle(array) {
+            const arr = [...array];
             for (let i = arr.length - 1; i > 0; i--) {
-                let j = Math.floor(Math.random() * (i + 1));
+                const j = Math.floor(Math.random() * (i + 1));
                 [arr[i], arr[j]] = [arr[j], arr[i]];
             }
             return arr;
         }
 
-        function initMap() {
-            regions = shuffleArray(rawRegions);
+        // 탭 전환
+        function switchMode(modeNum) {
+            document.querySelectorAll('.tab-btn').forEach((btn, idx) => {
+                btn.classList.toggle('active', idx + 1 === modeNum);
+            });
+            document.querySelectorAll('.game-section').forEach((sec, idx) => {
+                sec.classList.toggle('active', idx + 1 === modeNum);
+            });
+        }
 
-            map = L.map('map', {
-                center: [20, 0],
-                zoom: 2,
-                minZoom: 2,
-                maxZoom: 10,
-                zoomControl: false
+        /* ================= 모드 1: 순서대로 고르기 ================= */
+        let m1CurrentRank = 1;
+        let m1Mistakes = 0;
+
+        function initMode1() {
+            m1CurrentRank = 1;
+            m1Mistakes = 0;
+            updateM1Status();
+            const grid = document.getElementById('m1-grid');
+            grid.innerHTML = '';
+
+            const shuffled = shuffle(countries);
+            shuffled.forEach(c => {
+                const box = document.createElement('div');
+                box.className = 'country-box';
+                box.innerText = c.name;
+                box.onclick = () => handleM1Click(box, c);
+                grid.appendChild(box);
+            });
+        }
+
+        function handleM1Click(box, country) {
+            if (box.classList.contains('solved')) return;
+
+            if (country.rank === m1CurrentRank) {
+                box.classList.add('solved');
+                box.innerText = `${country.rank}위. ${country.name}`;
+                m1CurrentRank++;
+                if (m1CurrentRank > 20) {
+                    document.getElementById('m1-status').innerText = `🎉 모두 완료했습니다! (총 실수: ${m1Mistakes}회)`;
+                } else {
+                    updateM1Status();
+                }
+            } else {
+                m1Mistakes++;
+                updateM1Status();
+                box.classList.remove('wrong');
+                void box.offsetWidth; // 애니메이션 리셋
+                box.classList.add('wrong');
+            }
+        }
+
+        function updateM1Status() {
+            document.getElementById('m1-status').innerText = `현재 찾을 순위: ${m1CurrentRank}위 (실수: ${m1Mistakes}회)`;
+        }
+
+        /* ================= 모드 2: 드래그 앤 드롭 ================= */
+        let draggedItem = null;
+
+        function initMode2() {
+            const pool = document.getElementById('m2-pool');
+            const slots = document.getElementById('m2-slots');
+            document.getElementById('m2-result').innerText = '';
+            pool.innerHTML = '';
+            slots.innerHTML = '';
+
+            // 섞인 국가 카드 생성
+            shuffle(countries).forEach(c => {
+                const item = document.createElement('div');
+                item.className = 'drag-item';
+                item.draggable = true;
+                item.innerText = c.name;
+                item.dataset.rank = c.rank;
+                item.style.width = 'auto';
+                item.ondragstart = (e) => {
+                    draggedItem = item;
+                };
+                pool.appendChild(item);
             });
 
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                attribution: '&copy; OpenStreetMap contributors'
-            }).addTo(map);
+            // 1~20위 슬롯 생성
+            for (let i = 1; i <= 20; i++) {
+                const slot = document.createElement('div');
+                slot.className = 'slot';
+                slot.dataset.slotRank = i;
 
-            loadQuestion();
+                const num = document.createElement('div');
+                num.className = 'slot-num';
+                num.innerText = `${i}위`;
+
+                const dropzone = document.createElement('div');
+                dropzone.className = 'slot-dropzone';
+                dropzone.ondragover = allowDrop;
+                dropzone.ondrop = (e) => dropToSlot(e, dropzone);
+
+                slot.appendChild(num);
+                slot.appendChild(dropzone);
+                slots.appendChild(slot);
+            }
         }
 
-        function loadQuestion() {
-            if (currentIndex >= regions.length) {
-                showFinalScore();
-                return;
+        function allowDrop(e) {
+            e.preventDefault();
+        }
+
+        function dropToSlot(e, dropzone) {
+            e.preventDefault();
+            if (!draggedItem) return;
+
+            // 이미 슬롯에 다른 카드가 있다면 원래 풀(pool)로 돌려보냄
+            if (dropzone.children.length > 0) {
+                const existing = dropzone.children[0];
+                existing.style.width = 'auto';
+                document.getElementById('m2-pool').appendChild(existing);
             }
 
-            document.getElementById('progress-text').innerText = `진행도: ${currentIndex + 1} / ${regions.length}`;
-            document.getElementById('score-text').innerText = `맞은 개수: ${score}`;
-            document.getElementById('user-answer').value = '';
-            document.getElementById('user-answer').disabled = false;
-            document.getElementById('submit-btn').style.display = 'inline-block';
-            document.getElementById('feedback-box').style.display = 'none';
+            // 채점 표시 초기화
+            dropzone.parentElement.classList.remove('correct', 'incorrect');
+            draggedItem.style.width = '100%';
+            dropzone.appendChild(draggedItem);
+            draggedItem = null;
+        }
 
-            const q = regions[currentIndex];
-
-            // 힌트에 정답 이름이 절대 들어가지 않도록 분쟁 원인과 국가만 제공
-            document.getElementById('hint-box').innerHTML = `💡 힌트: [분쟁 원인] ${q.cause} | [관련 국가/민족] ${q.nations}`;
-
-            if (currentPolygon) {
-                map.removeLayer(currentPolygon);
+        function dropToPool(e) {
+            e.preventDefault();
+            if (!draggedItem) return;
+            if (draggedItem.parentElement.classList.contains('slot-dropzone')) {
+                draggedItem.parentElement.parentElement.classList.remove('correct', 'incorrect');
             }
+            draggedItem.style.width = 'auto';
+            document.getElementById('m2-pool').appendChild(draggedItem);
+            draggedItem = null;
+        }
 
-            // 빨간색(#e53e3e)으로 영역 채우기
-            currentPolygon = L.geoJSON(q.geometry, {
-                style: {
-                    color: '#9b1c1c',       // 테두리 색상
-                    weight: 2,
-                    fillColor: '#e53e3e',   // 빨간색 채우기
-                    fillOpacity: 0.8        // 투명도
+        function gradeMode2() {
+            let correctCount = 0;
+            const slots = document.querySelectorAll('.slot');
+
+            slots.forEach(slot => {
+                slot.classList.remove('correct', 'incorrect');
+                const expectedRank = parseInt(slot.dataset.slotRank);
+                const dropzone = slot.querySelector('.slot-dropzone');
+
+                if (dropzone.children.length > 0) {
+                    const item = dropzone.children[0];
+                    const actualRank = parseInt(item.dataset.rank);
+                    if (expectedRank === actualRank) {
+                        slot.classList.add('correct');
+                        correctCount++;
+                    } else {
+                        slot.classList.add('incorrect');
+                    }
                 }
-            }).addTo(map);
+            });
 
-            map.fitBounds(currentPolygon.getBounds(), { padding: [50, 50], maxZoom: q.zoom });
+            document.getElementById('m2-result').innerText = `채점 결과: 20개 중 ${correctCount}개 정답!`;
         }
 
-        function checkAnswer() {
-            const userIn = document.getElementById('user-answer').value.trim().toLowerCase();
-            const q = regions[currentIndex];
-            
-            let isCorrect = userIn === q.name.toLowerCase();
-            if (!isCorrect && q.aliases) {
-                isCorrect = q.aliases.some(alias => userIn === alias.toLowerCase());
-            }
+        /* ================= 모드 3: 두 개씩 비교 ================= */
+        let m3Pair = [];
+        let m3Streak = 0;
+        let m3Best = 0;
+        let m3Locked = false;
 
-            const feedbackBox = document.getElementById('feedback-box');
-            feedbackBox.style.display = 'block';
+        function nextCompareQuestion() {
+            m3Locked = false;
+            document.getElementById('m3-feedback').innerText = '';
+            document.getElementById('m3-rank-left').style.display = 'none';
+            document.getElementById('m3-rank-right').style.display = 'none';
+            document.getElementById('m3-card-left').style.borderColor = '#cbd5e1';
+            document.getElementById('m3-card-right').style.borderColor = '#cbd5e1';
 
-            if (isCorrect) {
-                score++;
-                document.getElementById('score-text').innerText = `맞은 개수: ${score}`;
-                feedbackBox.className = 'feedback correct';
-                feedbackBox.innerHTML = `<strong>정답입니다! 🎉</strong> 정확한 지역은 <strong>${q.name}</strong>입니다.`;
+            // 서로 다른 2개 국가 무작위 뽑기
+            const shuffled = shuffle(countries);
+            m3Pair = [shuffled[0], shuffled[1]];
+
+            document.getElementById('m3-name-left').innerText = m3Pair[0].name;
+            document.getElementById('m3-rank-left').innerText = `${m3Pair[0].rank}위`;
+            document.getElementById('m3-name-right').innerText = m3Pair[1].name;
+            document.getElementById('m3-rank-right').innerText = `${m3Pair[1].rank}위`;
+        }
+
+        function selectCompare(chosenIdx) {
+            if (m3Locked) return;
+            m3Locked = true;
+
+            const leftRank = m3Pair[0].rank;
+            const rightRank = m3Pair[1].rank;
+            // 순위 숫자가 작을수록 인구가 많음 (1위 > 2위)
+            const winnerIdx = leftRank < rightRank ? 0 : 1;
+
+            document.getElementById('m3-rank-left').style.display = 'block';
+            document.getElementById('m3-rank-right').style.display = 'block';
+
+            const feedback = document.getElementById('m3-feedback');
+
+            if (chosenIdx === winnerIdx) {
+                m3Streak++;
+                if (m3Streak > m3Best) m3Best = m3Streak;
+                feedback.style.color = '#16a34a';
+                feedback.innerText = '정답입니다! 🎉';
+                document.getElementById(chosenIdx === 0 ? 'm3-card-left' : 'm3-card-right').style.borderColor = '#22c55e';
             } else {
-                feedbackBox.className = 'feedback incorrect';
-                feedbackBox.innerHTML = `<strong>오답입니다. 🥲</strong> 정답은 <strong>${q.name}</strong>입니다.`;
+                m3Streak = 0;
+                feedback.style.color = '#dc2626';
+                feedback.innerText = '틀렸습니다! 😢 연속 기록이 초기화됩니다.';
+                document.getElementById(chosenIdx === 0 ? 'm3-card-left' : 'm3-card-right').style.borderColor = '#ef4444';
             }
 
-            document.getElementById('user-answer').disabled = true;
-            document.getElementById('submit-btn').style.display = 'none';
+            document.getElementById('m3-streak').innerText = `연속 정답: ${m3Streak}개 | 최고 기록: ${m3Best}개`;
+
+            setTimeout(() => {
+                nextCompareQuestion();
+            }, 1300);
         }
 
-        function nextQuestion() {
-            if (currentIndex < regions.length - 1) {
-                currentIndex++;
-                loadQuestion();
-            } else {
-                showFinalScore();
-            }
-        }
-
-        function prevQuestion() {
-            if (currentIndex > 0) {
-                currentIndex--;
-                loadQuestion();
-            }
-        }
-
-        function showFinalScore() {
-            document.querySelector('.quiz-box').innerHTML = `
-                <div class="question-title" style="text-align: center; margin-top: 50px;">퀴즈가 완료되었습니다! 🏆</div>
-                <div style="text-align: center; font-size: 1.2rem; margin: 20px 0;">
-                    총 19문제 중 <strong>${score}문제</strong>를 맞추셨습니다!
-                </div>
-                <button onclick="location.reload()" style="width: 100%; margin-top: 20px;">처음부터 다시 시작하기</button>
-            `;
-            if (currentPolygon) map.removeLayer(currentPolygon);
-        }
-
-        document.getElementById('user-answer').addEventListener('keypress', function (e) {
-            if (e.key === 'Enter' && document.getElementById('submit-btn').style.display !== 'none') {
-                checkAnswer();
-            }
-        });
-
-        window.onload = initMap;
+        // 초기 실행
+        window.onload = () => {
+            initMode1();
+            initMode2();
+            nextCompareQuestion();
+        };
     </script>
 </body>
 </html>
